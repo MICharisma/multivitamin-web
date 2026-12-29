@@ -1,0 +1,206 @@
+import { useMemo, useState } from "react"
+import { Link, useParams } from "react-router"
+import { CodePanel, VIRTUALIZE_AT } from "../components/lesson/CodePanel"
+import { primaryFile, stepRoleMap } from "../components/lesson/roles"
+import { StepList } from "../components/lesson/StepList"
+import { useActiveStep } from "../components/lesson/useActiveStep"
+import { ErrorNotice, Loading, Notice } from "../components/Status"
+import { cn } from "../components/ui/cn"
+import {
+  findExample,
+  useExampleHtml,
+  useCombinations,
+  examplePath,
+  useFeatureInfo,
+  useHighlights,
+  useLesson,
+} from "../data/queries"
+import {
+  SUPPORTED_HIGHLIGHTS_VERSION,
+  SUPPORTED_MANIFEST_VERSION,
+  type ExampleEntry,
+  type FeatureEntry,
+} from "../data/types"
+import { useMultivitamin } from "./context"
+import { NotFound } from "./NotFound"
+
+export function ExampleRoute() {
+  const params = useParams()
+  const { manifest } = useMultivitamin()
+  const found = findExample(manifest, params.feature, params.example)
+  if (!found) return <NotFound what={`example “${params.feature}/${params.example}”`} />
+  // Keyed so preview state and scroll position reset per example.
+  return <ExampleView key={`${found.feature.folder}/${found.example.folder}`} {...found} />
+}
+
+function ExampleView({ feature, example }: { feature: FeatureEntry; example: ExampleEntry }) {
+  const { entry, manifest } = useMultivitamin()
+  const ctx = { entry, manifest, example }
+  const combinations = useCombinations()
+  const lesson = useLesson(ctx)
+  const highlights = useHighlights(ctx)
+  const featureInfo = useFeatureInfo(entry, manifest, feature)
+
+  const steps = lesson.data?.steps ?? []
+  const { active, preview, shown, setActive, setPreview } = useActiveStep(steps.length)
+
+  const highlightsUsable = manifest.supported && highlights.data?.supported === true
+  const shownStep = steps[shown]
+  const [wrap, setWrap] = useState(() => window.matchMedia("(max-width: 790px)").matches)
+  const [chosen, choose] = useState<{ step: number; file: string }>()
+  const main = lesson.data?.source ?? example.source.split("/").at(-1)!
+  const files = highlightsUsable ? Object.keys(highlights.data!.files) : [main]
+  const preferred = primaryFile(shownStep, main, files)
+  const sourceName = chosen && chosen.step === shown && preview === null && files.includes(chosen.file)
+    ? chosen.file : preferred
+  const sibling = example.lesson?.slice(0, example.lesson.lastIndexOf("/") + 1)
+  const html = useExampleHtml(ctx, sourceName === main ? example.html : `${sibling}${sourceName}.html`)
+  const roles = useMemo(
+    () => (highlightsUsable && shownStep ? stepRoleMap(shownStep, main, sourceName) : null),
+    [highlightsUsable, shownStep, main, sourceName],
+  )
+  const canWrap = html.data && (html.data.match(/class="line"/g)?.length ?? 0) <= VIRTUALIZE_AT
+  const peers = combinations.data?.filter(recipe => recipe.examples.some(ex =>
+    ex.catalog === entry.id && ex.feature === feature.folder && ex.example === example.folder
+  ))
+  const index = feature.examples.indexOf(example)
+  const previous = feature.examples[index - 1]
+  const next = feature.examples[index + 1]
+  const covers = featureInfo.data?.covers.length ? featureInfo.data.covers : feature.covers
+
+  const notices: string[] = []
+  if (!manifest.supported) {
+    notices.push(
+      `This catalog uses manifest format v${manifest.formatVersion}; this client understands v${SUPPORTED_MANIFEST_VERSION}. Showing code without lesson highlights.`,
+    )
+  } else {
+    if (highlights.data && !highlights.data.supported) {
+      notices.push(
+        `highlights.json is format v${highlights.data.version}; this client understands v${SUPPORTED_HIGHLIGHTS_VERSION}. Showing code without highlights.`,
+      )
+    }
+    if (highlights.isError) notices.push("Highlights could not be loaded. Showing code without highlights.")
+    if (lesson.isError) notices.push("The lesson could not be loaded. Showing code only.")
+  }
+
+  return (
+    <div className="lesson-layout">
+      <title>{`${example.title} · ${entry.title} · Multivitamin`}</title>
+      <aside className="lesson-info">
+        <nav aria-label="Within this feature" className="lesson-nav">
+          {previous ? <Link to={examplePath(entry.id, feature, previous)} title={previous.title}>← Previous</Link> : <span/>}
+          <span>{index + 1} / {feature.examples.length}</span>
+          {next ? <Link to={examplePath(entry.id, feature, next)} title={next.title}>Next →</Link> : <span/>}
+        </nav>
+        <div>
+          <p className="eyebrow">{feature.folder.slice(0,2)} &nbsp;/&nbsp; {feature.title}</p>
+          <h1>{example.title}</h1>
+          {example.story && <p className="story">{example.story}</p>}
+        </div>
+
+        {notices.map((notice) => (
+          <Notice key={notice}>{notice}</Notice>
+        ))}
+
+        {lesson.isLoading ? (
+          <Loading>Loading lesson…</Loading>
+        ) : steps.length > 0 ? (
+          <section aria-labelledby="steps-heading" className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <h2 id="steps-heading" className="text-sm font-semibold">
+                Steps
+              </h2>
+              <RoleLegend />
+            </div>
+            <StepList
+              steps={steps}
+              active={active}
+              preview={preview}
+              onActiveChange={index => { choose(undefined); setActive(index) }}
+              onPreviewChange={setPreview}
+              highlights={highlightsUsable ? highlights.data : undefined}
+              sourceFile={main}
+            />
+          </section>
+        ) : null}
+
+        {example.idiom && <p className="idiom">{example.idiom}</p>}
+        {peers && peers.length > 0 && (
+          <section className="pairings">
+            <h2 className="text-sm font-semibold">Try together</h2>
+            {peers.map(item => <Link className="read-more" key={item.id} to={`/combinations?recipe=${item.id}`}>{item.title} →</Link>)}
+          </section>
+        )}
+        {covers.length > 0 && (
+          <details className="text-sm">
+            <summary className="mb-2 cursor-pointer font-medium">APIs in this feature</summary>
+            <ul className="flex flex-wrap gap-1">
+              {covers.map((api) => (
+                <li
+                  key={api}
+                  className={cn(
+                    "rounded border border-(--app-border) px-1.5 py-0.5 font-mono text-[11px] text-(--app-muted)",
+                    shownStep?.api === api && "border-(--mv-primary-bar) text-(--app-fg)",
+                  )}
+                >
+                  {api}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {manifest.repo && (
+          <a className="read-more" href={`https://github.com/${manifest.repo}/tree/${manifest.commit ?? "main"}/features/${feature.folder}/${example.folder}`}>Read the example on GitHub ↗</a>
+        )}
+      </aside>
+
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Source">
+        <div className="flex border-b border-(--app-border)">
+        <div className="file-bar" role="group" aria-label="Source files">
+          {files.map(file => (
+            <button key={file} type="button" aria-pressed={file === sourceName}
+              ref={button => {
+                if (button && file === sourceName) button.scrollIntoView({ block: "nearest", inline: "nearest" })
+              }}
+              onClick={() => { setPreview(null); choose({ step: active, file }) }}>
+              {file}
+            </button>
+          ))}
+        </div>
+        {canWrap && (
+          <button type="button" className="wrap-button" aria-pressed={wrap} onClick={() => setWrap(!wrap)}>
+            Wrap
+          </button>
+        )}
+        </div>
+        <div className={cn("min-h-0 flex-1", canWrap && wrap && "mv-wrap")}>
+          {html.isPending ? (
+            <Loading>Loading source…</Loading>
+          ) : html.isError ? (
+            <ErrorNotice error={html.error} onRetry={() => void html.refetch()} />
+          ) : (
+            <CodePanel
+              key={sourceName}
+              html={html.data}
+              roles={roles}
+              label={`Source of ${sourceName}`}
+            />
+          )}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function RoleLegend() {
+  return (
+    <ul className="flex gap-2 text-[11px] text-(--app-muted)" aria-label="Highlight legend">
+      {(["primary", "setup", "result"] as const).map((role) => (
+        <li key={role} className="flex items-center gap-1">
+          <span className="mv-swatch inline-block size-3 rounded-sm" data-role={role} aria-hidden="true" />
+          {role}
+        </li>
+      ))}
+    </ul>
+  )
+}

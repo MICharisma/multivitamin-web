@@ -1,0 +1,179 @@
+/* The library and reader share the same navigation and chapter colors. */
+:root, :root[data-theme="light"] {
+  --app-bg: #f6f5ef;
+  --app-surface: #fffefa;
+  --app-border: #dcded7;
+  --app-fg: #182e2d;
+  --app-muted: #556865;
+  --app-ring: #006e64;
+  --app-hover: rgb(58 102 94 / .07);
+  --app-selected: rgb(0 115 99 / .10);
+  --accent: #19675f;
+  --mv-dim-opacity: .72;
+  --mv-primary-bg: #fff3c8;
+}
+:root[data-theme="dark"] {
+  --app-bg: #101a1d;
+  --app-surface: #162326;
+  --app-border: #324347;
+  --app-muted: #a6b7b8;
+  --app-fg: #edf4ed;
+  --app-ring: #71cbbc;
+  --accent: #95e1d3;
+  --mv-dim-opacity: .8;
+}
+[data-vitamin="apple-intelligence"] { --ink: #7d4d9a }
+[data-vitamin="swiftdata"] { --ink: #a84d25 }
+[data-vitamin="rubyllm"] { --ink: #b0364b }
+[data-vitamin="phoenix"] { --ink: #a54f14 }
+[data-vitamin="stimulus"] { --ink: #007253 }
+[data-vitamin="terminal"] { --ink: #285c9e }
+[data-theme="dark"] [data-vitamin] { --ink: color-mix(in srgb, var(--accent) 32%, white) }
+:focus-visible { outline: 2px solid var(--app-ring); outline-offset: 2px }
+button, [role="button"], summary, a { cursor: pointer }
+button:disabled { cursor: default }
+.masthead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+  min-height: 62px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--app-border);
+  background-color: var(--app-surface);
+}
+.masthead a:not(.brand):hover, .lesson-nav a:hover, .read-more:hover { text-decoration: underline }
+.brand { display: inline-flex; align-items:center; gap: 6px; font-size: 21px; font-weight: 720; letter-spacing: -.05em }
+.brand svg { color: var(--accent) }
+.library .masthead { padding-inline: max(4vw, (100vw - 1160px)/2) }
+.library main { width: min(92%, 1160px); margin-inline: auto; padding-bottom: 4rem }
+.library-intro { display: grid; grid-template-columns: 3fr 2fr; align-items: end; gap: 28px; padding: clamp(40px, 5vw, 76px) 0 }
+.library h1, .library h2, .lesson-info h1 { font-family: Charter, "Iowan Old Style", Georgia, serif; font-weight: 500; line-height: 1.08; text-wrap: balance }
+.library h1 { font-size: clamp(40px, 5.3vw, 76px); letter-spacing: -.045em }
+.library em { color: var(--accent) }
+.library p { color: var(--app-muted); line-height: 1.55 }
+.library-intro p { font-size: clamp(17px, 1.5vw, 21px); max-width: 42ch; margin-bottom: .25em }
+.catalog-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px }
+.catalog-card {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(20px, 2vw, 32px);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-block-start: 4px solid var(--ink);
+  border-radius: 6px;
+}
+.eyebrow {
+  font: 600 11px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+  color: var(--ink, var(--accent));
+  text-transform: uppercase;
+  letter-spacing: .075em;
+}
+.library h2 { font-size: clamp(27px, 2.2vw, 36px); letter-spacing: -.035em; margin-block: 12px }
+.catalog-card p { font-size: 15px; margin-bottom: 24px }
+.catalog-card footer { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 550; margin-top: auto }
+.catalog-card footer span { color: var(--ink); font-size: 22px }
+.combo-banner {
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; background: var(--app-fg);
+  color: var(--app-bg); padding: 20px 24px; font-weight: 550; border-radius: 6px; margin-top: 18px;
+}
+.filters { display:flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px }
+.filters button, .browse {
+  padding: 7px 12px;
+  font-size: 14px;
+  border: 1px solid var(--app-border);
+  border-radius: 5px;
+  background-color: var(--app-surface);
+}
+.filters [aria-pressed="true"] { background-color: var(--app-fg); color: var(--app-bg) }
+.recipe { display: grid; grid-template-columns: 2fr 3fr; gap: 30px; padding: 30px 0; border-top: 1px solid var(--app-border) }
+.recipe ol { display:grid; gap: 8px }
+.recipe ol a { display:grid; gap: 4px; padding: 16px 20px; background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 6px }
+.recipe ol span:last-child { font-size: 15px; color: var(--app-muted) }
+.recipe p { margin-bottom: 16px }
+.catalog-card:hover, .recipe ol a:hover { border-color: var(--ink) }
+.chapters {
+  width: clamp(218px, 20vw, 320px);
+  flex-shrink: 0;
+  padding: 20px 12px;
+  border-right: 1px solid var(--app-border);
+  overflow-y: auto;
+  background: var(--app-bg);
+  scrollbar-width: thin;
+}
+.chapters .eyebrow { margin: 0 8px 12px; color: var(--app-muted) }
+.chapters [role=treeitem], .chapter-drawer [role=treeitem] { line-height: 1.35; overflow-wrap: anywhere }
+.chapters [role=treeitem] a, .chapter-drawer [role=treeitem] a { font-size: 13px; padding-block: 6px; color: var(--app-muted) }
+.chapters a[data-current], .chapters [data-current] > a { background: var(--app-selected); color: var(--app-fg) }
+.chapters [role=treeitem] a span, .chapter-drawer [role=treeitem] a span { white-space: normal }
+.chapter-drawer { position: fixed; margin: 0; width: min(360px, 90vw); max-height: 100dvh; height: 100dvh; color: var(--app-fg); background: var(--app-surface) }
+.chapter-drawer::backdrop { background: rgb(0 16 20 / .4) }
+.lesson-layout { display: flex; flex: 1; min-height: 0 }
+.lesson-info {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: none;
+  width: clamp(300px, 25vw, 405px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  padding: 18px 20px 42px;
+  border-right: 1px solid var(--app-border);
+  background: var(--app-surface);
+}
+.lesson-nav { display: grid; grid-template-columns: 1fr auto 1fr; font-size: 13px; font-weight: 550; color: var(--accent) }
+.lesson-nav span { font-variant-numeric: tabular-nums; color: var(--app-muted) }
+.lesson-nav :last-child { text-align: right }
+.lesson-info h1 { font-size: clamp(26px, 2vw, 34px); letter-spacing: -.03em; margin-block: 7px 0 }
+.story { color: var(--app-muted); font-size: 14px; line-height: 1.55; margin-top: 10px }
+.idiom { background: var(--app-bg); color: var(--app-muted); font: 12px/1.6 ui-monospace, Menlo, monospace; padding: 12px; border-radius: 5px }
+.read-more { font-size: 14px; color: var(--accent); font-weight: 550 }
+.pairings { display:grid; gap: 6px }
+.mv-steps [role=option] { cursor: pointer; padding: 10px 8px; gap: 9px; border: 1px solid var(--app-border) }
+.mv-steps [role=option][aria-selected=true] { background: var(--mv-primary-bg); border-color: var(--mv-primary-bar) }
+.mv-steps [role=option] code { overflow-wrap: anywhere; white-space: normal }
+.mv-steps .region-tags { display: none }
+.file-bar { display: flex; flex: 1; min-width: 0; overflow: auto; scrollbar-width: thin }
+.file-bar button { padding: 13px 16px; font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: nowrap; color: var(--app-muted) }
+.file-bar button[aria-pressed=true] { color: var(--app-fg); background: var(--app-surface); box-shadow: inset 0 -2px var(--ink) }
+.file-bar button:hover { background: var(--app-hover) }
+.mv-code { tab-size: 2 }
+.mobile-only { display: none }
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-card, .recipe ol a { transition: box-shadow .16s, border-color .16s }
+  .catalog-card:hover { box-shadow: 0 5px 20px rgb(0 20 15 / .07) }
+}
+@media (max-width: 1050px) {
+  .desktop-only { display: none }
+  .mobile-only { display: inline-flex }
+  .catalog-grid { grid-template-columns: repeat(2, 1fr) }
+}
+@media (max-width: 790px) {
+  .reader { height: 100dvh }
+  .reader .brand span, .search-trigger > :not(svg) { display: none }
+  .masthead { gap: 8px; min-height: 52px; padding: 8px 12px }
+  .reader .masthead button { min-width: 32px; padding-inline: 7px }
+  .reader .masthead [role=combobox] { min-width: 0; max-width: 50vw }
+  .reader .masthead [role=combobox] span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .lesson-layout { flex-direction: column }
+  .lesson-info { max-height: 45dvh; width: 100%; gap: 12px; padding: 12px 16px 18px; border-right: none; border-bottom: 1px solid var(--app-border) }
+  .lesson-info h1 { font-size: 24px }
+  .story { margin-top: 6px }
+  .file-bar button { padding: 9px 12px }
+  .mv-code { font-size: 12px }
+  .mv-code .line::before { width: 3.5ch; margin-right: 1ch }
+  .library-intro, .recipe { grid-template-columns: 1fr; gap: 16px }
+}
+@media (max-width: 560px) {
+  .catalog-grid { grid-template-columns: 1fr }
+  .library-intro { padding-block: 34px }
+  .catalog-card p { margin-bottom: 16px }
+  .library .brand { font-size: 18px; gap: 3px }
+}
+
+.wrap-button { padding-inline: 12px; font-size: 12px; color: var(--app-muted); border-left: 1px solid var(--app-border) }
+.wrap-button[aria-pressed="true"] { background: var(--app-selected); color: var(--app-fg); font-weight: 600 }
+.mv-wrap .mv-code pre.shiki > code { width: 100% }
+.mv-wrap .mv-code .line { position: relative; white-space: pre-wrap; overflow-wrap: anywhere; padding-inline: 5ch 1ch }
+.mv-wrap .mv-code .line::before { position: absolute; left: 0; width: 4ch; margin: 0 }
