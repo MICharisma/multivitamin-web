@@ -4,6 +4,7 @@ export const SUPPORTED_HIGHLIGHTS_VERSION = 1
 
 export interface ExampleEntry {
   story?: string
+  demo?: string
   idiom?: string
   apis?: string[]
   folder: string
@@ -24,7 +25,22 @@ export interface FeatureEntry {
   examples: ExampleEntry[]
 }
 
+export interface StoryStop {
+  feature: string
+  example: string
+  title: string
+  task: string
+}
+
+export interface Story {
+  id: string
+  title: string
+  intro: string
+  stops: StoryStop[]
+}
+
 export interface Manifest {
+  stories?: Story[]
   formatVersion: number
   /** False when `formatVersion` is newer/unknown: render code only, skip lesson and highlights. */
   supported: boolean

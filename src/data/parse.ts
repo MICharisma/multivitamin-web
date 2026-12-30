@@ -11,6 +11,8 @@ import {
   type Region,
   type Role,
   type StepRegion,
+  type Story,
+  type StoryStop,
 } from "./types"
 
 export class ArtifactFormatError extends Error {
@@ -45,9 +47,24 @@ function parseExample(raw: unknown): ExampleEntry | null {
     lesson: str(raw.lesson),
     stepCount: num(raw.stepCount),
     story: str(raw.story),
+    demo: str(raw.demo),
     idiom: str(raw.idiom),
     apis: Array.isArray(raw.apis) ? raw.apis.filter((api): api is string => typeof api === "string") : undefined,
   }
+}
+
+function parseStory(raw: unknown): Story | null {
+  if (!isObj(raw) || !Array.isArray(raw.stops)) return null
+  const { id, title, intro } = raw
+  if (typeof id !== "string" || typeof title !== "string" || typeof intro !== "string") return null
+  const stops: StoryStop[] = []
+  for (const stop of raw.stops) {
+    if (!isObj(stop)) return null
+    const { feature, example, title, task } = stop
+    if (typeof feature !== "string" || typeof example !== "string" || typeof title !== "string" || typeof task !== "string") return null
+    stops.push({ feature, example, title, task })
+  }
+  return stops.length > 1 ? { id, title, intro, stops } : null
 }
 
 function parseFeature(raw: unknown): FeatureEntry | null {
@@ -87,6 +104,7 @@ export function parseManifest(json: unknown): Manifest {
       builder && str(builder.name)
         ? { name: str(builder.name)!, version: str(builder.version) ?? "" }
         : undefined,
+    stories: arr(root.stories).map(parseStory).filter((s): s is Story => s !== null),
     features: arr(root.features)
       .map(parseFeature)
       .filter((f): f is FeatureEntry => f !== null),

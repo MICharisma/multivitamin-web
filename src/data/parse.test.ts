@@ -12,7 +12,7 @@ describe("parseManifest", () => {
         feature: "chat-basics",
         title: "Chat basics",
         covers: ["RubyLLM.chat"],
-        examples: [{ folder: "01-x", title: "X", source: "a/x.rb", html: "a/x.rb.html" }, { bogus: true }],
+        examples: [{ folder: "01-x", title: "X", source: "a/x.rb", html: "a/x.rb.html", demo: "play/features/01/01/" }, { bogus: true }],
       },
     ],
   }
@@ -22,6 +22,18 @@ describe("parseManifest", () => {
     expect(parsed.supported).toBe(true)
     expect(parsed.title).toBe("RubyLLM multivitamin")
     expect(parsed.features[0]?.examples).toHaveLength(1)
+    expect(parsed.features[0]?.examples[0]?.demo).toBe("play/features/01/01/")
+  })
+
+  it("keeps complete stories when another route is missing a task", () => {
+    const first = { feature: "01-orders", example: "02-counter", title: "Counter", task: "Weigh the order." }
+    const last = { feature: "23-shipping", example: "01-truck", title: "Truck", task: "Check the cargo." }
+    const route = { id: "market", title: "Market day", intro: "Follow the order.", stops: [first, last] }
+    const parsed = parseManifest({
+      ...manifest,
+      stories: [route, { ...route, stops: [first] }, { ...route, stops: [first, { ...last, task: null }] }],
+    })
+    expect(parsed.stories).toEqual([route])
   })
 
   it("marks unknown format versions unsupported instead of failing", () => {

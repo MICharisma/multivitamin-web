@@ -1,17 +1,19 @@
 # multivitamin-web
 
-Shared web client that renders any multivitamin catalog with source highlighting.
+[Open the library](https://micharisma.github.io/multivitamin-web/) · [Choose a story](https://micharisma.github.io/multivitamin-web/#/stories) · [Combine examples](https://micharisma.github.io/multivitamin-web/#/combinations)
 
-One static site (React 19 + Vite + TypeScript) loads a multivitamin's **published build
-artifacts** at runtime and renders them as a browsable catalog: features → examples →
-lesson steps, with the active step's code regions highlighted in the source. There is no
-server and nothing is generated at build time; adding a multivitamin is one registry entry.
+Read an example one highlighted step at a time. Try the [Belém counter](https://micharisma.github.io/apple-intelligence-multivitamin/#/stories?catalog=apple-intelligence&story=christmas-counter)
+or follow [the missing tea lot](https://micharisma.github.io/terminal-multivitamin/#/stories?catalog=terminal&story=auction-board).
+Search within a catalog by example number (`F13E08`), title, location, feature
+or API. **Run example** opens a working Stimulus page with a link back to its source.
+
+The React reader loads static artifacts at runtime. The shared reader and the individual catalogs use the same Vite bundle. The site script assembles each Pages directory separately.
 
 ```bash
-npm install
+npm ci
 npm run dev        # http://localhost:5173
 npm run build      # type-check (tsc -b) + production build into dist/
-npm test           # a few unit tests for parsing and role logic
+npm test           # artifact parsing, navigation, search and highlights
 ```
 
 `dist/` is a plain static site (relative asset paths and hash routing), so it can be served
@@ -43,7 +45,7 @@ After that, a single effect walks the lines:
 - lines whose `data-region` matches a region of the shown step get `data-role="primary|setup|result"`;
 - every other line gets `data-dimmed`;
 - `.mv-focus` spans in a matching region get `data-role` too (rendered as an underline);
-- the first primary line is scrolled into view if it isn't visible.
+- short regions scroll into view together. In a long block the panel follows the marked expression. Opening another file reveals its setup or result.
 
 The shown step is the **previewed** step (hover or keyboard focus in the step list) or else
 the **active** step (selected; stored in the URL as `?step=N`).
@@ -75,7 +77,55 @@ map from `multivitamin-supplements/combinations.json`.
 
 A step opens its primary file automatically. File tabs show the other sources,
 matching full paths relative to the lesson. Missing regions leave the code
-readable. Use Wrap on long lines and the menu button on a small screen.
+readable. Narrow screens start with **Wrap** on. Expand the source to give
+it more space, use the arrows to move one step and open the step title to
+jump to another step. The URL keeps the active story and selected step.
+
+## Build the Pages sites
+
+Run these commands in a clean `multivitamin-web` checkout alongside the
+six catalogs and `multivitamin-supplements`. The catalog builder is a separate
+local dependency. Set `MV_BUILDER` to its absolute `src/cli.mjs` path if the
+builder checkout is outside the maintainer’s directory layout.
+
+```sh
+npm ci && npm test && npm run build || exit 1
+preview=$(mktemp -d)
+for name in multivitamin-web multivitamin-supplements \
+  apple-intelligence-multivitamin swiftdata-multivitamin rubyllm-multivitamin \
+  phoenix-multivitamin stimulus-multivitamin terminal-multivitamin
+do
+  node scripts/site.mjs "../$name" "$preview/$name" || exit 1
+done
+python3 ../multivitamin-supplements/scripts/check_sources.py --local .. --pages "$preview" || exit 1
+python3 -m http.server 8748 --bind 127.0.0.1 --directory "$preview"
+```
+
+Open `/multivitamin-web/` on the preview server. Each sibling directory is
+a separate Pages root. The reader resolves the six manifests and the map
+relative to that common parent. Catalog builds record the checked-out commit,
+so use the same revision for the source links and the files you preview.
+
+Publish the verified contents of each fresh directory, including
+`.nojekyll`, to that repository’s `gh-pages` root. Preserve the branch history.
+A catalog build contains its lesson sources and artifacts. Stimulus also
+ships its tracked runnable pages under `play/`. Keep build caches, local
+configuration, model data, cassettes and test logs out of the site.
+
+## Story and example identity
+
+Each catalog owns `stories.json`. A story has a stable `id`, a title, an
+introduction (`intro`) and ordered stops with a `slot` and a task. The
+two folder numbers determine the slot. For instance, `13-http-with-curl`
+and `08-colombo-tea-retry` give `F13E08`. Reserved chapters never renumber
+later lessons. The site builder checks that every stop resolves unambiguously.
+
+For a future `quirked` edition, keep folder paths, story IDs, slot order,
+source references, region roles and API sequences stable. Change characters,
+places, fixtures and prompts together. Compare the highlighted expressions
+and the order of calls with the original, then replay the same tests using
+the new fixtures. The combination map uses folder paths for its links, so
+review the task text and the data exchanged at each handoff too.
 
 ## Code map
 

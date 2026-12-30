@@ -10,19 +10,24 @@ export function Combinations() {
   const selection = findRegistryEntry(params.get("catalog") ?? undefined)
   const { data, isPending, isError, error, refetch } = useCombinations()
   const recipe = data?.find(row => row.id === params.get("recipe"))
-  const matches = recipe ? [recipe] : data?.filter(row => !selection || row.examples.some(ex => ex.catalog === selection.id))
+  const partner = selection && params.get("with") !== selection.id
+    ? findRegistryEntry(params.get("with") ?? undefined)
+    : undefined
+  const from = data?.filter(row => !selection || row.examples.some(ex => ex.catalog === selection.id))
+  const matches = recipe ? [recipe] : from?.filter(row => !partner || row.examples.some(ex => ex.catalog === partner.id))
   return (
     <div className="library">
       <title>Combinations · Multivitamin</title>
       <header className="masthead">
         <Brand />
         <Link to="/library" className="ms-auto text-sm">Library</Link>
+        <Link className="text-sm" to="/stories">Stories</Link>
         <ThemeToggle />
       </header>
       <main className="combos">
         <div className="library-intro">
           <h1>Combinations</h1>
-          <p>Follow the handoff between two examples. Each recipe names the pieces to borrow and the contract that joins them.</p>
+          <p>Choose a library, then a partner. Each recipe links working examples and describes the code you’d add to pass data between them.</p>
         </div>
         <nav className="filters" aria-label="Filter by library">
           <button aria-pressed={!selection && !recipe} onClick={() => setParams({})}>All</button>
@@ -31,12 +36,28 @@ export function Combinations() {
               onClick={() => setParams({ catalog: entry.id })}>{entry.title}</button>
           ))}
         </nav>
+        {selection && from && !recipe && (
+          <nav className="filters partners" aria-label="Combine with">
+            <strong>With</strong>
+            <button aria-pressed={!partner} onClick={() => setParams({ catalog: selection.id })}>
+              Any ({from.length})
+            </button>
+            {registry.filter(entry => entry !== selection).map(entry => (
+              <button key={entry.id} aria-pressed={partner === entry}
+                onClick={() => setParams({ catalog: selection.id, with: entry.id })}>
+                {entry.title} ({from.filter(row => row.examples.some(ex => ex.catalog === entry.id)).length})
+              </button>
+            ))}
+          </nav>
+        )}
         {isPending && <Loading>Loading combinations…</Loading>}
         {isError && <ErrorNotice error={error} onRetry={() => void refetch()} />}
         {matches?.map(item => (
           <article id={item.id} key={item.id} className="recipe">
             <div>
-              <h2>{item.title}</h2>
+              <h2>
+                {recipe ? item.title : <Link to={`/combinations?recipe=${item.id}`}>{item.title}</Link>}
+              </h2>
               <p>{item.contract}</p>
               {item.guide && <a className="read-more" href={`https://github.com/MICharisma/multivitamin-supplements/tree/main/guides/${item.guide}`}>Read the guide ↗</a>}
             </div>

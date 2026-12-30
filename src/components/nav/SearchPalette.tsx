@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useNavigate } from "react-router"
+import { matchesExample, searchTerms } from "../../data/search"
 import { examplePath } from "../../data/queries"
 import type { Manifest } from "../../data/types"
 import { registry } from "../../registry"
@@ -38,12 +39,13 @@ export function SearchPalette({ multivitaminId, manifest }: SearchPaletteProps) 
       <DialogContent>
         <DialogTitleHidden>Search</DialogTitleHidden>
         <Command
+          filter={matchesExample}
           onAction={(value) => {
             setOpen(false)
             navigate(value)
           }}
         >
-          <CommandInput aria-label="Search examples" placeholder="Search examples, features, APIs…" />
+          <CommandInput aria-label="Search examples" placeholder="Search examples, F01E01, APIs…" />
           <CommandEmpty>No matches.</CommandEmpty>
           <CommandList>
             {manifest?.features.map((feature) => (
@@ -54,7 +56,7 @@ export function SearchPalette({ multivitaminId, manifest }: SearchPaletteProps) 
                     key={example.folder}
                     value={examplePath(multivitaminId, feature, example)}
                     label={example.title}
-                    keywords={[feature.title, feature.feature, example.story ?? "", example.idiom ?? "", ...(example.apis ?? feature.covers)]}
+                    keywords={searchTerms(feature, example)}
                   >
                     <span className="truncate">{example.title}</span>
                     {example.stepCount !== undefined && (

@@ -33,22 +33,48 @@ function StaticCode({ html, roles, label }: CodePanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
-    if (scrollRef.current) applyRoles(scrollRef.current, roles)
-  }, [html, roles])
-
-  useEffect(() => {
     const container = scrollRef.current
-    const target = container?.querySelector<HTMLElement>('.line[data-role="primary"]')
-    if (!container || !target) return
-    const last = [...container.querySelectorAll<HTMLElement>('.line[data-role="primary"]')].at(-1)!
-    const view = container.getBoundingClientRect()
-    const top = target.getBoundingClientRect().top
-    const bottom = last.getBoundingClientRect().bottom
-    if (top >= view.top && bottom <= view.bottom) return
-    container.scrollTo({
-      top: container.scrollTop + (top - view.top) - view.height / 3,
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    if (!container) return
+    applyRoles(container, roles)
+
+    // Opening a supporting file should reveal its setup or result. A long
+    // registration block can span several screens, especially with wrapping.
+    const role = ["primary", "setup", "result"].find(role =>
+      container.querySelector(`.line[data-role="${role}"]`),
+    )
+    if (!role) return
+    const lines = container.querySelectorAll<HTMLElement>(`.line[data-role="${role}"]`)
+    const focus = container.querySelector<HTMLElement>(`.mv-focus[data-role="${role}"]`)
+    function reveal(panel: HTMLElement, behavior: ScrollBehavior) {
+      const view = panel.getBoundingClientRect()
+      const start = lines[0]!.getBoundingClientRect()
+      const end = lines[lines.length - 1]!.getBoundingClientRect()
+      const mark = focus?.getBoundingClientRect() ?? start
+      const fits = end.bottom - start.top <= panel.clientHeight
+      const top = fits ? start.top : mark.top
+      const bottom = fits ? end.bottom : mark.bottom
+      const x = mark.left - view.left + panel.scrollLeft
+      const left = x + mark.width <= panel.clientWidth - 12
+        ? 0
+        : Math.max(0, x - Math.max(0, (panel.clientWidth - mark.width) / 2))
+      const visible = top >= view.top && bottom <= view.top + panel.clientHeight
+      const padding = Math.max(0, (panel.clientHeight - (bottom - top)) / 3)
+      panel.scrollTo({
+        left,
+        top: visible ? panel.scrollTop : panel.scrollTop + top - view.top - padding,
+        behavior,
+      })
+    }
+    reveal(container, prefersReducedMotion() ? "auto" : "smooth")
+    // A change to wrap, the sidebar, or the viewport can move the mark.
+    let initial = true
+    const observer = new ResizeObserver(() => {
+      if (!initial) reveal(container, "auto")
+      initial = false
     })
+    observer.observe(container)
+    observer.observe(container.firstElementChild!)
+    return () => observer.disconnect()
   }, [html, roles])
 
   return (

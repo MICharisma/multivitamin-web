@@ -1,6 +1,7 @@
 import { createHashRouter, Navigate } from "react-router"
 import { defaultCatalog, onSupplements } from "../registry"
 import { Library } from "./Library"
+import { Stories } from "./Stories"
 import { Combinations } from "./Combinations"
 import { ExampleRoute } from "./ExampleRoute"
 import { MultivitaminIndex } from "./MultivitaminIndex"
@@ -12,8 +13,9 @@ import { NotFound } from "./NotFound"
  * like `#/rubyllm/01-chat-basics/01-bengaluru-inverter-board?step=3` still resolve.
  */
 export const router = createHashRouter([
-  { path: "/", element: defaultCatalog ? <Navigate replace to={`/${defaultCatalog.id}`} /> : onSupplements ? <Combinations /> : <Library /> },
+  { path: "/", element: defaultCatalog ? <Navigate replace to={`/${defaultCatalog.id}`} /> : onSupplements ? <Navigate replace to="/combinations" /> : <Library /> },
   { path: "/library", element: <Library /> },
+  { path: "/stories", element: <Stories /> },
   { path: "/combinations", element: <Combinations /> },
   {
     path: "/:multivitamin",

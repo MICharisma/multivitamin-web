@@ -5,6 +5,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from "node:os"
 import { basename, dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { resolveStories } from "./stories.mjs"
 
 const web = fileURLToPath(new URL("..", import.meta.url))
 const [source, destination] = process.argv.slice(2)
@@ -42,7 +43,26 @@ function stageApple(meta, staging) {
       for (const { regions } of lesson.steps) {
         for (const ref of regions) if (ref.name.includes("#")) names.add(ref.name.split("#")[0])
       }
-      for (const file of names) cpSync(checkedFile(kit, file), join(dir, file))
+      for (const file of names) {
+        if (!example.sharedSources?.[file]) {
+          cpSync(checkedFile(kit, file), join(dir, file))
+          continue
+        }
+        // A kit has one shortcuts provider. Each walk needs only the markers
+        // on its own declaration, but keeps the whole source visible.
+        const used = new Set(lesson.steps.flatMap(step => step.regions.map(ref => ref.name)))
+        const shared = checkedFile(repo, example.sharedSources[file])
+        let skip = false
+        const source = readFileSync(shared, "utf8").split("\n").filter(line => {
+          const marker = /^\s*\/\/ (region|focus|endregion): (.+)$/.exec(line)
+          if (!marker) return true
+          if (marker[1] === "region") skip = !used.has(`${file}#${marker[2]}`)
+          const keep = !skip
+          if (marker[1] === "endregion") skip = false
+          return keep
+        })
+        writeFileSync(join(dir, file), source.join("\n"))
+      }
     }
   }
 }
@@ -52,6 +72,32 @@ function opening(path) {
   const prose = paragraphs.find(p => !/^(?:#|\*|>|[|`]|!\[|<|[-+]\s|\d+\.\s)/.test(p))
   if (!prose) throw Error(`Missing example story in ${path}`)
   return prose.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[`*]/g, "").replace(/\s+/g, " ").trim()
+}
+
+// The runnable pages use the original folder depth for import maps, relative
+// module imports, templates and local fixture responses. Keep that tree intact.
+function stageStimulus(manifest) {
+  const play = join(out, "play")
+  const tracked = execFileSync("git", ["ls-files", "-z", "--", "assets", "features", "index.html", "DISCOVERIES.md"], {
+    cwd: repo, encoding: "utf8",
+  })
+  for (const file of tracked.split("\0")) {
+    if (!/\.(?:css|js|html|svg|json)$/.test(file) && file !== "DISCOVERIES.md") continue
+    if (["lesson.json", "feature.json"].includes(basename(file))) continue
+    cpSync(checkedFile(repo, file), join(play, file))
+  }
+  for (const feature of manifest.features) {
+    for (const example of feature.examples) {
+      const route = `${feature.folder}/${example.folder}`
+      const path = checkedFile(play, `features/${route}/index.html`)
+      const html = readFileSync(path, "utf8")
+      const nav = '<nav class="breadcrumbs">'
+      if (!html.includes(nav)) throw Error(`Missing navigation in ${route}`)
+      const back = `<a href="../../../../#/stimulus/${route}">Walk through the source</a> /`
+      writeFileSync(path, html.replace(nav, nav + "\n        " + back))
+      example.demo = `play/features/${route}/`
+    }
+  }
 }
 
 function buildCatalog() {
@@ -80,6 +126,9 @@ function buildCatalog() {
       if (example.apis.some(api => !feature.covers.includes(api))) throw Error(`Unlisted API in ${folder}`)
     }
   }
+  const stories = join(repo, "stories.json")
+  if (existsSync(stories)) manifest.stories = resolveStories(read(stories), manifest.features)
+  if (meta.name === "stimulus") stageStimulus(manifest)
   write(join(out, "manifest.json"), manifest)
 }
 

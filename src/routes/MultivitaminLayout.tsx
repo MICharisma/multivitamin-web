@@ -24,6 +24,7 @@ export function MultivitaminLayout() {
   const chapters = manifest.data && (
     <FeatureTree key={`${entry.id}/${params.feature}`} multivitaminId={entry.id} manifest={manifest.data} current={current} />
   )
+  const stories = `/stories?catalog=${entry.id}`
   const combos = `/combinations?catalog=${entry.id}`
   return (
     <div className="reader flex h-full flex-col" data-vitamin={entry.id}>
@@ -34,6 +35,7 @@ export function MultivitaminLayout() {
         </button>
         <MultivitaminPicker current={entry.id} />
         <div className="ms-auto flex items-center gap-2">
+          <Link className="desktop-only me-3 text-sm" to={stories}>Stories</Link>
           <Link className="desktop-only me-3 text-sm" to={combos}>Combinations</Link>
           <SearchPalette multivitaminId={entry.id} manifest={manifest.data} />
           <ThemeToggle />
@@ -44,6 +46,7 @@ export function MultivitaminLayout() {
       }}>
         <nav className="p-3">
           <div className="flex items-center justify-between p-2">
+            <Link to={stories}>Stories</Link>
             <Link to={combos}>Combinations</Link>
             <button className="browse" onClick={() => drawer.current?.close()}>Close</button>
           </div>

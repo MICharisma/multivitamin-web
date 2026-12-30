@@ -26,7 +26,8 @@ export function Library() {
       <title>Multivitamin · Code examples</title>
       <header className="masthead">
         <Brand />
-        <Link className="ms-auto text-sm" to="/combinations">Combinations</Link>
+        <Link className="ms-auto text-sm" to="/stories">Stories</Link>
+        <Link className="text-sm" to="/combinations">Combinations</Link>
         <ThemeToggle />
       </header>
       <main>
