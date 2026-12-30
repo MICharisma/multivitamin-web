@@ -75,6 +75,10 @@ share the same reader build. The root page selects the local catalog, while
 `#/library` opens the full shelf and `#/combinations` opens the cross-catalog
 map from `multivitamin-supplements/combinations.json`.
 
+The site build checks for leftover marker comments and underlines that split
+a word. When two examples in one chapter use exactly the same sequence of
+highlighted expressions it reports both folders for editorial review.
+
 A step opens its primary file automatically. File tabs show the other sources,
 matching full paths relative to the lesson. Missing regions leave the code
 readable. Narrow screens start with **Wrap** on. Expand the source to give

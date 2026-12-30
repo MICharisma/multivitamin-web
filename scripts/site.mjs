@@ -6,6 +6,7 @@ import { tmpdir } from "node:os"
 import { basename, dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { resolveStories } from "./stories.mjs"
+import { checkHighlights } from "./highlights.mjs"
 
 const web = fileURLToPath(new URL("..", import.meta.url))
 const [source, destination] = process.argv.slice(2)
@@ -116,8 +117,15 @@ function buildCatalog() {
   if (!manifest.features.length) throw Error("Empty catalog")
   for (const feature of manifest.features) {
     if (feature.examples.length !== 13) throw Error(`Incomplete feature ${feature.folder}`)
+    const sequences = new Map()
     for (const example of feature.examples) {
       const lesson = read(join(out, example.lesson))
+      const highlights = read(join(out, example.highlights))
+      const dir = dirname(join(out, example.lesson))
+      const sequence = checkHighlights(lesson, highlights, name => readFileSync(checkedFile(dir, name), "utf8"))
+      const key = JSON.stringify(sequence)
+      if (sequences.has(key)) console.warn(`Repeated highlights in ${feature.folder}: ${sequences.get(key)} and ${example.folder}`)
+      sequences.set(key, example.folder)
       const folder = join(repo, "features", feature.folder, example.folder)
       const slot = meta.examples?.find(slot => slot.feature === feature.folder && slot.id === example.folder)
       example.story = slot?.scenario ?? opening(join(folder, "README.md"))
